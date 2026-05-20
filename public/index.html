@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能门锁管理系统</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ===== 登录页 ===== -->
+<div id="loginPage" class="page active">
+  <div class="login-container">
+    <div class="login-card">
+      <div class="logo">🔐</div>
+      <h1>智能门锁管理系统</h1>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUsername">用户名</label>
+          <input type="text" id="loginUsername" placeholder="请输入用户名" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">密码</label>
+          <input type="password" id="loginPassword" placeholder="请输入密码" required autocomplete="current-password">
+        </div>
+        <div id="loginError" class="error-msg" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary btn-full" id="loginBtn">登 录</button>
+      </form>
+      <p class="hint">测试账号: admin / admin123 或 test / test123</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 主页面（登录后） ===== -->
+<div id="mainPage" class="page">
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">🔐 智能门锁</span>
+    </div>
+    <div class="topbar-center">
+      <nav id="topNav" class="top-nav"></nav>
+    </div>
+    <div class="topbar-right">
+      <span id="topUser" class="top-user"></span>
+      <button id="logoutBtn" class="btn btn-sm btn-outline">退出</button>
+    </div>
+  </header>
+
+  <!-- 移动端汉堡菜单 -->
+  <button id="menuToggle" class="menu-toggle">☰</button>
+
+  <main class="main-content">
+    <!-- ===== 开门面板 ===== -->
+    <section id="viewDoor" class="view">
+      <div class="card door-panel">
+        <h2>开门控制</h2>
+        <div class="qrcode-wrapper">
+          <div id="qrcodeCanvas"></div>
+          <p class="qrcode-hint">用户身份二维码</p>
+        </div>
+        <div id="remainingInfo" class="remaining-info" style="display:none;">
+          剩余开门次数：<strong id="remainingCount">0</strong>
+        </div>
+        <div id="quotaExhausted" class="quota-exhausted" style="display:none;">
+          ⚠️ 开门次数已用完，请联系管理员充值
+        </div>
+        <div class="door-actions">
+          <button id="btnQrOpen" class="btn btn-primary btn-door">📱 模拟扫码开门</button>
+          <button id="btnKeyOpen" class="btn btn-secondary btn-door">🔘 模拟按键开门</button>
+        </div>
+        <div id="doorMsg" class="door-msg" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- ===== 个人信息 ===== -->
+    <section id="viewProfile" class="view" style="display:none;">
+      <div class="card">
+        <h2>个人信息</h2>
+        <div class="profile-info" id="profileInfo"></div>
+      </div>
+      <div class="card" id="profileEditCard">
+        <h3>修改用户名</h3>
+        <form id="usernameForm" class="inline-form">
+          <input type="text" id="newUsername" placeholder="新用户名" required>
+          <button type="submit" class="btn btn-primary btn-sm">修改</button>
+        </form>
+        <div id="usernameMsg" class="form-msg" style="display:none;"></div>
+        <h3 style="margin-top:20px;">修改密码</h3>
+        <form id="passwordForm" class="inline-form">
+          <input type="password" id="oldPassword" placeholder="原密码" required>
+          <input type="password" id="newPassword" placeholder="新密码（至少4位）" required minlength="4">
+          <button type="submit" class="btn btn-primary btn-sm">修改</button>
+        </form>
+        <div id="passwordMsg" class="form-msg" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- ===== 用户管理（管理员） ===== -->
+    <section id="viewUsers" class="view" style="display:none;">
+      <div class="card">
+        <h2>用户管理</h2>
+        <button id="btnAddUser" class="btn btn-primary" style="margin-bottom:15px;">+ 新增用户</button>
+        <div class="table-wrap">
+          <table id="usersTable">
+            <thead>
+              <tr><th>ID</th><th>用户名</th><th>角色</th><th>剩余次数</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- 新增/编辑用户弹窗 -->
+      <div id="userModal" class="modal" style="display:none;">
+        <div class="modal-content">
+          <span class="modal-close" id="closeUserModal">&times;</span>
+          <h3 id="userModalTitle">新增用户</h3>
+          <form id="userForm">
+            <input type="hidden" id="editUserId">
+            <div class="form-group">
+              <label for="userFormUsername">用户名</label>
+              <input type="text" id="userFormUsername" required>
+            </div>
+            <div class="form-group">
+              <label for="userFormPassword">密码</label>
+              <input type="password" id="userFormPassword">
+              <span class="field-hint" id="passwordHint"></span>
+            </div>
+            <div class="form-group">
+              <label for="userFormRole">角色</label>
+              <select id="userFormRole" required>
+                <option value="user">普通用户</option>
+                <option value="temporary">临时用户</option>
+              </select>
+            </div>
+            <div class="form-group" id="opensGroup">
+              <label for="userFormOpens">初始开门次数</label>
+              <input type="number" id="userFormOpens" min="1" value="10">
+            </div>
+            <div id="userFormMsg" class="form-msg" style="display:none;"></div>
+            <button type="submit" class="btn btn-primary btn-full">保存</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 开门日志（管理员） ===== -->
+    <section id="viewLogs" class="view" style="display:none;">
+      <div class="card">
+        <h2>开门日志</h2>
+        <div class="filter-row">
+          <input type="text" id="filterUser" placeholder="按用户名筛选">
+          <input type="date" id="filterStart">
+          <input type="date" id="filterEnd">
+          <button id="btnFilterLogs" class="btn btn-primary btn-sm">筛选</button>
+          <button id="btnClearFilter" class="btn btn-outline btn-sm">清除</button>
+        </div>
+        <div class="table-wrap">
+          <table id="logsTable">
+            <thead>
+              <tr><th>ID</th><th>用户</th><th>开门方式</th><th>结果</th><th>原因</th><th>时间</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 电池电量（管理员） ===== -->
+    <section id="viewBattery" class="view" style="display:none;">
+      <div class="card battery-panel">
+        <h2>门锁电池电量</h2>
+        <div class="battery-display">
+          <div class="battery-icon">
+            <div class="battery-fill" id="batteryFill"></div>
+          </div>
+          <div class="battery-text">
+            <span id="batteryPercent" class="battery-percent">--%</span>
+            <span id="batteryStatus" class="battery-status"></span>
+          </div>
+        </div>
+        <button id="btnRefreshBattery" class="btn btn-primary">🔄 刷新电量</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast" style="display:none;"></div>
+
+<script src="/js/qrcode.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
